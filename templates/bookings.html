@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Bookings</h2><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#bookModal"><i class="fa-solid fa-plus"></i> New booking</button></div>
+<form class="panel mb-3 row g-2" method="get"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search guest name or room number"></div>
+<div class="col-md-4"><select class="form-select" name="status"><option value="">All statuses</option>{% for s in ['Confirmed','Checked-in','Checked-out','Cancelled'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-fill">Filter</button><a class="btn btn-outline-secondary" href="{{ url_for('bookings.index') }}">Reset</a></div></form>
+<div class="panel table-wrap"><table class="table align-middle"><thead><tr><th>#</th><th>Guest</th><th>Room</th><th>Stay</th><th>Nights</th><th>Status</th><th>Timestamps</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for b in bookings %}<tr><td>{{ b.booking_id }}</td><td>{{ b.customer_name }}</td><td>{{ b.room_number }} <small class="text-muted">{{ b.category }}</small></td>
+<td>{{ b.check_in_date }} &rarr; {{ b.check_out_date }}</td><td>{{ b.nights }}</td><td><span class="badge-st s-{{ b.status }}">{{ b.status }}</span></td>
+<td class="small text-muted">{% if b.actual_check_in %}In: {{ b.actual_check_in.strftime('%d %b %H:%M') }}{% endif %}{% if b.actual_check_out %}<br>Out: {{ b.actual_check_out.strftime('%d %b %H:%M') }}{% endif %}</td>
+<td class="text-end text-nowrap">
+{% if b.status == 'Confirmed' %}
+<form method="post" action="{{ url_for('bookings.check_in', bid=b.booking_id) }}" class="d-inline"><button class="btn btn-sm btn-success"><i class="fa-solid fa-right-to-bracket"></i> Check-in</button></form>
+<form method="post" action="{{ url_for('bookings.cancel', bid=b.booking_id) }}" class="d-inline" data-confirm="Cancel booking #{{ b.booking_id }}?"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-ban"></i> Cancel</button></form>
+{% elif b.status == 'Checked-in' %}
+<form method="post" action="{{ url_for('bookings.check_out', bid=b.booking_id) }}" class="d-inline"><button class="btn btn-sm btn-warning"><i class="fa-solid fa-right-from-bracket"></i> Check-out</button></form>{% endif %}
+{% if b.total_amount and b.status != 'Cancelled' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payments.invoice', booking_id=b.booking_id) }}"><i class="fa-solid fa-file-invoice"></i></a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="text-center text-muted py-4">No bookings found.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="modal fade" id="bookModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" action="{{ url_for('bookings.create') }}" id="bookForm">
+<div class="modal-header"><h5 class="modal-title">New booking</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><div class="row g-3">
+ <div class="col-md-6"><label class="form-label">Customer</label><select name="customer_id" id="bCust" class="form-select" required><option value="">Select customer</option><option value="new">+ Add new customer</option>{% for c in customers %}<option value="{{ c.customer_id }}">{{ c.full_name }}</option>{% endfor %}</select></div>
+ <div class="col-12 d-none" id="newCust"><div class="row g-2 p-3 rounded" style="background:#f6edcf">
+ <div class="col-md-6"><input name="new_name" class="form-control" placeholder="Full name" data-req></div>
+ <div class="col-md-6"><input name="new_email" type="email" class="form-control" placeholder="Email" data-req></div>
+ <div class="col-md-6"><input name="new_phone" class="form-control" placeholder="Phone" minlength="7" data-req></div>
+ <div class="col-md-6"><input name="new_address" class="form-control" placeholder="Address"></div>
+ <div class="col-md-6"><select name="new_id_type" class="form-select"><option>Aadhaar</option><option>Passport</option><option>Driving License</option><option>Voter ID</option><option>PAN</option></select></div>
+ <div class="col-md-6"><input name="new_id_number" class="form-control" placeholder="ID proof number" data-req></div>
+</div></div>
+ <div class="col-md-6"><label class="form-label">Guests</label><input type="number" name="guests" id="bGuests" class="form-control" min="1" value="1" required></div>
+ <div class="col-md-6"><label class="form-label">Check-in</label><input type="date" name="check_in" id="bIn" class="form-control" min="{{ today }}" required></div>
+ <div class="col-md-6"><label class="form-label">Check-out</label><input type="date" name="check_out" id="bOut" class="form-control" min="{{ today }}" required></div>
+ <div class="col-md-6"><label class="form-label">Category filter</label><select id="bCat" class="form-select"><option value="">Any category</option>{% for c in categories %}<option>{{ c.name }}</option>{% endfor %}</select></div>
+ <div class="col-md-6 d-flex align-items-end"><button type="button" class="btn btn-navy w-100" id="findBtn"><i class="fa-solid fa-magnifying-glass"></i> Find available rooms</button></div>
+ <div class="col-12"><label class="form-label">Available room</label><select name="room_id" id="bRoom" class="form-select" required><option value="">Pick dates and press &ldquo;Find available rooms&rdquo;</option></select></div>
+ <div class="col-12"><div class="alert alert-warning mb-0 py-2" id="estimate">Room charges will be shown here. Tax (12%) and services are added to the bill.</div></div>
+</div></div><div class="modal-footer"><button class="btn btn-gold">Confirm booking</button></div></form></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const $ = id => document.getElementById(id); let rooms = [];
+async function find(log) {
+  if (!$('bIn').value || !$('bOut').value || $('bOut').value <= $('bIn').value) { $('bRoom').innerHTML = '<option value="">Choose valid dates first</option>'; return; }
+  const p = new URLSearchParams({check_in: $('bIn').value, check_out: $('bOut').value, category: $('bCat').value, capacity: $('bGuests').value || 1});
+  if (log) { p.set('log', 1); if ($('bCust').value && $('bCust').value !== 'new') p.set('customer_id', $('bCust').value); }
+  rooms = await (await fetch('{{ url_for("bookings.available") }}?' + p)).json();
+  $('bRoom').innerHTML = rooms.length ? '<option value="">Select a room</option>' + rooms.map(r => `<option value="${r.room_id}">Room ${r.room_number} - ${r.category} (cap ${r.capacity}) - Rs. ${r.price_per_night}/night</option>`).join('') : '<option value="">No rooms available for these dates</option>';
+  estimate();
+}
+function estimate() {
+  const r = rooms.find(x => x.room_id == $('bRoom').value); if (!r) return;
+  const n = (new Date($('bOut').value) - new Date($('bIn').value)) / 864e5;
+  $('estimate').textContent = `${n} night(s) x Rs. ${r.price_per_night} = Rs. ${(n * r.price_per_night).toLocaleString('en-IN')} room charges (+12% tax)`;
+}
+$('findBtn').onclick = () => find(true);
+['bIn','bOut','bCat','bGuests'].forEach(i => $(i).addEventListener('change', () => find(false)));
+$('bRoom').addEventListener('change', estimate);
+$('bCust').addEventListener('change', () => {
+  const isNew = $('bCust').value === 'new';
+  $('newCust').classList.toggle('d-none', !isNew);
+  document.querySelectorAll('#newCust [data-req]').forEach(e => e.required = isNew);
+});
+$('bIn').addEventListener('change', () => { $('bOut').min = $('bIn').value; });
+</script>{% endblock %}

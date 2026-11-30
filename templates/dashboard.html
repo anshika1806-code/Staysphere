@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Dashboard</h2>
+  {% if stats.pending_sync %}<form method="post" action="{{ url_for('sync_retry') }}">
+    <button class="btn btn-warning btn-sm"><i class="fa-solid fa-rotate"></i> {{ stats.pending_sync }} MongoDB sync item(s) pending - retry</button></form>{% endif %}</div>
+<div class="row g-3 mb-4">
+  {% for l, v, i in [('Total rooms', stats.total_rooms, 'fa-bed'), ('Available rooms', stats.available_rooms, 'fa-door-open'),
+     ('Occupied rooms', stats.occupied_rooms, 'fa-key'), ('Total customers', stats.total_customers, 'fa-users'),
+     ('Total bookings', stats.total_bookings, 'fa-calendar-check'), ('Total revenue', '&#8377; ' ~ '{:,.2f}'.format(stats.total_revenue), 'fa-indian-rupee-sign')] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat"><i class="fa-solid {{ i }}"></i><div class="v">{{ v|safe }}</div><div class="l">{{ l }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-8"><div class="panel"><h5>Monthly revenue</h5><canvas id="revChart" height="110"></canvas></div></div>
+  <div class="col-lg-4"><div class="panel"><h5>Booking statistics</h5><canvas id="stChart" height="220"></canvas>
+    {% if mongo %}<hr><div class="small text-muted"><i class="fa-solid fa-star star"></i> Avg rating <b>{{ mongo.avg }}</b> ({{ mongo.reviews }} reviews) &middot;
+      <a href="{{ url_for('requests.index') }}">{{ mongo.open_requests }} open requests</a> &middot; {{ mongo.unread }} unread alerts</div>{% endif %}</div></div>
+</div>
+<div class="panel"><div class="d-flex justify-content-between"><h5>Recent bookings</h5><a href="{{ url_for('bookings.index') }}" class="small">View all</a></div>
+<div class="table-wrap"><table class="table align-middle"><thead><tr><th>#</th><th>Guest</th><th>Room</th><th>Stay</th><th>Status</th><th class="text-end">Total</th></tr></thead><tbody>
+{% for b in recent %}<tr><td>{{ b.booking_id }}</td><td>{{ b.customer_name }}</td><td>{{ b.room_number }} <small class="text-muted">{{ b.category }}</small></td>
+<td>{{ b.check_in_date }} &rarr; {{ b.check_out_date }}</td><td><span class="badge-st s-{{ b.status }}">{{ b.status }}</span></td>
+<td class="text-end">&#8377; {{ '{:,.2f}'.format(b.total_amount or b.room_charges) }}</td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No bookings yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+new Chart(revChart,{type:'bar',data:{labels:{{ rev_labels|tojson }},datasets:[{label:'Revenue (Rs.)',data:{{ rev_values|tojson }},backgroundColor:'#c9a227',borderRadius:6}]},options:{plugins:{legend:{display:false}}}});
+new Chart(stChart,{type:'doughnut',data:{labels:{{ st_labels|tojson }},datasets:[{data:{{ st_values|tojson }},backgroundColor:['#0b1d3a','#c9a227','#2f9e6b','#c0392b']}]},options:{plugins:{legend:{position:'bottom'}}}});
+</script>{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block title %}Customers{% endblock %}
+{% macro fields() %}
+<div class="row g-3">
+  <div class="col-12"><label class="form-label">Full name</label><input name="full_name" class="form-control" required></div>
+  <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required></div>
+  <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" class="form-control" required minlength="7"></div>
+  <div class="col-12"><label class="form-label">Address</label><input name="address" class="form-control"></div>
+  <div class="col-md-6"><label class="form-label">ID proof type</label><select name="id_proof_type" class="form-select">{% for t in id_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label">ID proof number</label><input name="id_proof_number" class="form-control" required></div>
+</div>{% endmacro %}
+{% block content %}
+<div class="page-head"><h2>Customers</h2><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#addModal"><i class="fa-solid fa-user-plus"></i> Register customer</button></div>
+<form class="panel mb-3 row g-2" method="get"><div class="col-md-9"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or email"></div>
+<div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-fill">Search</button><a class="btn btn-outline-secondary" href="{{ url_for('customers.index') }}">Reset</a></div></form>
+<div class="panel table-wrap"><table class="table align-middle"><thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>ID proof</th><th>Bookings</th><th class="text-end">Total billed</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for c in customers %}<tr><td>{{ c.customer_id }}</td><td><a href="{{ url_for('customers.detail', cid=c.customer_id) }}" class="fw-semibold text-decoration-none">{{ c.full_name }}</a></td>
+<td class="small">{{ c.email }}<br>{{ c.phone }}</td><td class="small">{{ c.id_proof_type }}<br>{{ c.id_proof_number }}</td><td>{{ c.total_bookings }}</td><td class="text-end">&#8377; {{ '{:,.2f}'.format(c.total_billed) }}</td>
+<td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('customers.detail', cid=c.customer_id) }}" title="Profile"><i class="fa-solid fa-eye"></i></a>
+<button class="btn btn-sm btn-outline-primary" data-edit='{{ c|tojson }}' data-form="#editForm" data-action="{{ url_for('customers.update', cid=c.customer_id) }}" data-bs-toggle="modal" data-bs-target="#editModal"><i class="fa-solid fa-pen"></i></button>
+<form method="post" action="{{ url_for('customers.delete', cid=c.customer_id) }}" class="d-inline" data-confirm="Delete {{ c.full_name }}?"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form></td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-4">No customers found.</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" action="{{ url_for('customers.add') }}"><div class="modal-header"><h5 class="modal-title">Register customer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">{{ fields() }}</div><div class="modal-footer"><button class="btn btn-gold">Register</button></div></form></div></div>
+<div class="modal fade" id="editModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" id="editForm"><div class="modal-header"><h5 class="modal-title">Edit customer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">{{ fields() }}</div><div class="modal-footer"><button class="btn btn-gold">Save changes</button></div></form></div></div>
+{% endblock %}

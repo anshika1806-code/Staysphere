@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Reviews &amp; feedback</h2><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#revModal"><i class="fa-solid fa-pen"></i> Add review</button></div>
+<div class="row g-3 mb-4"><div class="col-md-4"><div class="stat"><i class="fa-solid fa-star"></i><div class="v">{{ summary.avg }} / 5</div><div class="l">Average rating from {{ summary.n }} review(s)</div></div></div>
+<div class="col-md-8"><div class="panel">{% for s in [5,4,3,2,1] %}<div class="d-flex align-items-center gap-2 mb-1"><span style="width:2.2rem">{{ s }} <i class="fa-solid fa-star star"></i></span>
+<div class="bar flex-fill"><span style="width:{{ (dist.get(s,0) / summary.n * 100) if summary.n else 0 }}%"></span></div><span class="small text-muted" style="width:2rem">{{ dist.get(s,0) }}</span></div>{% endfor %}</div></div></div>
+<div class="row g-3">{% for r in reviews %}<div class="col-lg-6"><div class="review h-100">
+<div class="d-flex justify-content-between"><div><span class="star">{{ '&#9733;'|safe * r.rating }}{{ '&#9734;'|safe * (5 - r.rating) }}</span> <b>{{ r.title }}</b></div>
+<small class="text-muted">{{ r.created_at.strftime('%d %b %Y') }}</small></div>
+<p class="mb-1">{{ r.comment }}</p><div class="small text-muted">{{ customers.get(r.customer_id, 'Guest') }} &middot; Room {{ rooms.get(r.room_id, '?') }}
+{% if r.aspects %}&middot; Cleanliness {{ r.aspects.cleanliness }}, Service {{ r.aspects.service }}, Value {{ r.aspects.value }}{% endif %}</div>
+{% if r.admin_reply %}<div class="mt-2 p-2 bg-white rounded small"><b>Hotel reply:</b> {{ r.admin_reply.text }}</div>{% endif %}
+<div class="mt-2 text-end"><button class="btn btn-sm btn-outline-primary" data-edit='{{ {"reply": (r.admin_reply.text if r.admin_reply else "")}|tojson }}' data-form="#replyForm" data-action="{{ url_for('reviews.reply', rid=r['_id']) }}" data-bs-toggle="modal" data-bs-target="#replyModal"><i class="fa-solid fa-reply"></i> Reply</button>
+<form method="post" action="{{ url_for('reviews.delete', rid=r['_id']) }}" class="d-inline" data-confirm="Remove this review?"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form></div></div></div>
+{% else %}<p class="text-muted">No reviews yet.</p>{% endfor %}</div>
+<div class="modal fade" id="revModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('reviews.add') }}"><div class="modal-header"><h5 class="modal-title">Add review</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body row g-3"><div class="col-12"><label class="form-label">Completed stay</label><select name="booking_id" class="form-select" required><option value="">Select a checked-out booking</option>{% for b in eligible %}<option value="{{ b.booking_id }}">#{{ b.booking_id }} - {{ b.customer_name }} (Room {{ b.room_number }})</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label">Overall rating</label><select name="rating" class="form-select">{% for i in [5,4,3,2,1] %}<option value="{{ i }}">{{ i }} star{{ 's' if i > 1 }}</option>{% endfor %}</select></div><div class="col-md-6"><label class="form-label">Title</label><input name="title" class="form-control" required></div>
+{% for k in ['cleanliness','service','value'] %}<div class="col-4"><label class="form-label small text-capitalize">{{ k }}</label><select name="{{ k }}" class="form-select">{% for i in [5,4,3,2,1] %}<option>{{ i }}</option>{% endfor %}</select></div>{% endfor %}
+<div class="col-12"><label class="form-label">Feedback</label><textarea name="comment" class="form-control" rows="3" required maxlength="2000"></textarea></div></div>
+<div class="modal-footer"><button class="btn btn-gold">Submit review</button></div></form></div></div>
+<div class="modal fade" id="replyModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" id="replyForm"><div class="modal-header"><h5 class="modal-title">Reply to review</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><textarea name="reply" class="form-control" rows="3" required></textarea></div><div class="modal-footer"><button class="btn btn-gold">Publish reply</button></div></form></div></div>
+{% endblock %}

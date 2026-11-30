@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% block title %}Rooms{% endblock %}
+{% macro fields() %}
+<div class="row g-3">
+  <div class="col-6"><label class="form-label">Room number</label><input name="room_number" class="form-control" required maxlength="10"></div>
+  <div class="col-6"><label class="form-label">Category</label><select name="category_id" class="form-select" required>{% for c in categories %}<option value="{{ c.category_id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6"><label class="form-label">Price per night (&#8377;)</label><input name="price_per_night" type="number" min="1" step="0.01" class="form-control" required></div>
+  <div class="col-6"><label class="form-label">Capacity</label><input name="capacity" type="number" min="1" max="10" class="form-control" required></div>
+  <div class="col-12"><label class="form-label">Status</label><select name="status" class="form-select"><option>Available</option><option>Occupied</option><option>Maintenance</option></select></div>
+  <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+</div>{% endmacro %}
+{% block content %}
+<div class="page-head"><h2>Room management</h2><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#addModal"><i class="fa-solid fa-plus"></i> Add room</button></div>
+<form class="panel mb-3 row g-2" method="get">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search room number or description"></div>
+  <div class="col-md-3"><select class="form-select" name="category"><option value="">All categories</option>{% for c in categories %}<option {{ 'selected' if cat == c.name }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="status"><option value="">Any status</option>{% for s in ['Available','Occupied','Maintenance'] %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex gap-2"><button class="btn btn-navy flex-fill">Filter</button><a href="{{ url_for('rooms.index') }}" class="btn btn-outline-secondary">Reset</a></div>
+</form>
+<div class="panel table-wrap"><table class="table align-middle"><thead><tr><th>Room</th><th>Category</th><th>Price / night</th><th>Capacity</th><th>Description</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for r in rooms %}<tr><td><b>{{ r.room_number }}</b></td><td>{{ r.category }}</td><td>&#8377; {{ '{:,.2f}'.format(r.price_per_night) }}</td><td><i class="fa-solid fa-user"></i> {{ r.capacity }}</td>
+<td class="text-muted small">{{ r.description }}</td><td><span class="badge-st s-{{ r.status }}">{{ r.status }}</span></td>
+<td class="text-end text-nowrap">
+ <button class="btn btn-sm btn-outline-primary" data-edit='{{ r|tojson }}' data-form="#editForm" data-action="{{ url_for('rooms.update', rid=r.room_id) }}" data-bs-toggle="modal" data-bs-target="#editModal"><i class="fa-solid fa-pen"></i></button>
+ <form method="post" action="{{ url_for('rooms.delete', rid=r.room_id) }}" class="d-inline" data-confirm="Delete room {{ r.room_number }}?"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form></td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-4">No rooms match your filters.</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('rooms.add') }}">
+<div class="modal-header"><h5 class="modal-title">Add room</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">{{ fields() }}</div>
+<div class="modal-footer"><button class="btn btn-gold">Save room</button></div></form></div></div>
+<div class="modal fade" id="editModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" id="editForm">
+<div class="modal-header"><h5 class="modal-title">Edit room</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">{{ fields() }}</div>
+<div class="modal-footer"><button class="btn btn-gold">Save changes</button></div></form></div></div>
+{% endblock %}

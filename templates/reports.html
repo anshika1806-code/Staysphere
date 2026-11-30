@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Reports</h2><button class="btn btn-navy no-print" onclick="window.print()"><i class="fa-solid fa-print"></i> Print report</button></div>
+<div class="row g-3 mb-3">
+{% for l, v in [('Total bookings', totals.total), ('Completed', totals.completed), ('Active / confirmed', totals.active + totals.confirmed), ('Cancelled', totals.cancelled)] %}
+<div class="col-6 col-lg-3"><div class="stat"><div class="v">{{ v }}</div><div class="l">{{ l }}</div></div></div>{% endfor %}</div>
+<div class="row g-3 mb-3"><div class="col-lg-7"><div class="panel"><h5>Monthly revenue <small class="text-muted">(MySQL view)</small></h5><canvas id="cM" height="120"></canvas></div></div>
+<div class="col-lg-5"><div class="panel"><h5>Payments by method</h5><canvas id="cP" height="180"></canvas></div></div></div>
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><div class="panel table-wrap"><h5>Most popular room category</h5><table class="table table-sm"><thead><tr><th>Category</th><th>Bookings</th><th class="text-end">Room revenue</th></tr></thead><tbody>{% for p in popular %}<tr><td>{{ p.category }}{% if loop.first %} <i class="fa-solid fa-crown star"></i>{% endif %}</td><td>{{ p.bookings }}</td><td class="text-end">&#8377; {{ '{:,.0f}'.format(p.room_revenue) }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-6"><div class="panel table-wrap"><h5>Occupancy right now</h5><table class="table table-sm"><thead><tr><th>Category</th><th>Rooms</th><th>Occupied</th><th>Maintenance</th><th>Occupancy</th></tr></thead><tbody>{% for o in occupancy %}<tr><td>{{ o.category }}</td><td>{{ o.total_rooms }}</td><td>{{ o.occupied }}</td><td>{{ o.maintenance }}</td><td>{{ o.pct or 0 }}%</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="row g-3 mb-3">
+<div class="col-lg-5"><div class="panel table-wrap"><h5>Bill status</h5><table class="table table-sm"><thead><tr><th>Status</th><th>Bills</th><th class="text-end">Value</th></tr></thead><tbody>{% for p in pay_status %}<tr><td><span class="badge-st s-{{ p.payment_status|replace(' ','-') }}">{{ p.payment_status }}</span></td><td>{{ p.n }}</td><td class="text-end">&#8377; {{ '{:,.0f}'.format(p.total) }}</td></tr>{% endfor %}</tbody></table>
+<h6 class="mt-3">By method</h6>{% for p in pay_methods %}<div class="small">{{ p.method }}: {{ p.n }} payments, &#8377; {{ '{:,.0f}'.format(p.total) }}</div>{% endfor %}</div></div>
+<div class="col-lg-7"><div class="panel table-wrap"><h5>Outstanding payments</h5><table class="table table-sm"><thead><tr><th>Booking</th><th>Guest</th><th class="text-end">Balance</th><th>Status</th></tr></thead><tbody>{% for o in outstanding %}<tr><td>#{{ o.booking_id }}</td><td>{{ o.customer_name }}</td><td class="text-end">&#8377; {{ '{:,.2f}'.format(o.balance) }}</td><td>{{ o.payment_status }}</td></tr>{% else %}<tr><td colspan="4" class="text-muted">All bills are settled.</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="panel table-wrap mb-3"><h5>Customer booking history</h5><table class="table table-sm"><thead><tr><th>Customer</th><th>Bookings</th><th>Cancelled</th><th class="text-end">Total billed</th><th></th></tr></thead><tbody>
+{% for c in customers %}<tr><td>{{ c.full_name }}</td><td>{{ c.total_bookings }}</td><td>{{ c.cancelled }}</td><td class="text-end">&#8377; {{ '{:,.2f}'.format(c.total_billed) }}</td><td><a href="{{ url_for('customers.detail', cid=c.customer_id) }}">History</a></td></tr>{% endfor %}</tbody></table></div>
+<h4 class="mt-4 mb-3" style="color:var(--navy)">Customer review statistics <small class="text-muted fs-6">(MongoDB aggregation pipelines)</small></h4>
+<div class="row g-3 mb-3">
+<div class="col-lg-4"><div class="panel"><h5>Average rating by category</h5><canvas id="cR" height="200"></canvas></div></div>
+<div class="col-lg-4"><div class="panel table-wrap"><h5>Rating by room</h5><table class="table table-sm"><thead><tr><th>Room</th><th>Avg</th><th>Reviews</th></tr></thead><tbody>{% for s in per_room %}<tr><td>{{ s.room_number }}</td><td><i class="fa-solid fa-star star"></i> {{ s.avg }}</td><td>{{ s.n }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted">No data</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-4"><div class="panel table-wrap"><h5>Rating by diet <small class="text-muted">($lookup)</small></h5><table class="table table-sm"><thead><tr><th>Diet</th><th>Avg</th><th>n</th></tr></thead><tbody>{% for d in by_diet %}<tr><td>{{ d.diet }}</td><td>{{ d.avg }}</td><td>{{ d.n }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted">No data</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="row g-3"><div class="col-md-4"><div class="panel"><h5>Staff activity</h5>{% for a in actions %}<div class="d-flex justify-content-between small border-bottom py-1"><span>{{ a._id }}</span><b>{{ a.n }}</b></div>{% else %}<span class="text-muted">None</span>{% endfor %}</div></div>
+<div class="col-md-4"><div class="panel"><h5>Top guest tags</h5>{% for t in top_tags %}<div class="d-flex justify-content-between small border-bottom py-1"><span>{{ t._id }}</span><b>{{ t.n }}</b></div>{% else %}<span class="text-muted">None</span>{% endfor %}</div></div>
+<div class="col-md-4"><div class="panel"><h5>Room searches by category</h5>{% for s in searches %}<div class="d-flex justify-content-between small border-bottom py-1"><span>{{ s._id or 'Any' }}</span><b>{{ s.n }}</b></div>{% else %}<span class="text-muted">None</span>{% endfor %}</div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const C={{ charts|tojson }};
+new Chart(cM,{type:'line',data:{labels:C.m_labels,datasets:[{label:'Revenue (Rs.)',data:C.m_vals,borderColor:'#0b1d3a',backgroundColor:'#c9a22744',fill:true,tension:.3}]}});
+new Chart(cP,{type:'doughnut',data:{labels:C.pm_labels,datasets:[{data:C.pm_vals,backgroundColor:['#0b1d3a','#c9a227','#2f9e6b']}]},options:{plugins:{legend:{position:'bottom'}}}});
+new Chart(cR,{type:'bar',data:{labels:C.cr_labels,datasets:[{label:'Avg rating',data:C.cr_vals,backgroundColor:'#c9a227',borderRadius:6}]},options:{scales:{y:{min:0,max:5}},plugins:{legend:{display:false}}}});
+</script>{% endblock %}

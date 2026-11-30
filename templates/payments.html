@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Billing & Payments{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Billing &amp; payments</h2><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#svcModal"><i class="fa-solid fa-concierge-bell"></i> Add service to booking</button></div>
+<form class="panel mb-3 row g-2" method="get"><div class="col-md-9"><select class="form-select" name="status"><option value="">All payment statuses</option>{% for s in ['Pending','Partially Paid','Paid'] %}<option {{ 'selected' if st == s }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-fill">Filter</button><a class="btn btn-outline-secondary" href="{{ url_for('payments.index') }}">Reset</a></div></form>
+<div class="panel table-wrap mb-4"><h5>Bills</h5><table class="table align-middle"><thead><tr><th>Bill</th><th>Booking</th><th>Guest</th><th>Room</th><th class="text-end">Room</th><th class="text-end">Services</th><th class="text-end">Tax</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for b in bills %}<tr><td>{{ b.bill_id }}</td><td>#{{ b.booking_id }}</td><td>{{ b.customer_name }}</td><td>{{ b.room_number }}</td>
+<td class="text-end">{{ '{:,.2f}'.format(b.room_charges) }}</td><td class="text-end">{{ '{:,.2f}'.format(b.service_charges) }}</td><td class="text-end">{{ '{:,.2f}'.format(b.tax_amount) }}</td>
+<td class="text-end fw-bold">{{ '{:,.2f}'.format(b.total_amount) }}</td><td class="text-end">{{ '{:,.2f}'.format(b.balance) }}</td>
+<td><span class="badge-st s-{{ b.payment_status|replace(' ','-') }}">{{ b.payment_status }}</span></td>
+<td class="text-end text-nowrap">{% if b.balance > 0 %}<button class="btn btn-sm btn-success" data-edit='{{ {"bill_id": b.bill_id, "amount": b.balance|string}|tojson }}' data-form="#payForm" data-action="{{ url_for('payments.pay') }}" data-bs-toggle="modal" data-bs-target="#payModal"><i class="fa-solid fa-money-bill-wave"></i> Pay</button>{% endif %}
+<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payments.invoice', booking_id=b.booking_id) }}"><i class="fa-solid fa-print"></i></a></td></tr>
+{% else %}<tr><td colspan="11" class="text-center text-muted py-4">No bills found.</td></tr>{% endfor %}</tbody></table></div>
+<div class="panel table-wrap"><h5>Recent payments</h5><table class="table"><thead><tr><th>Payment</th><th>Booking</th><th>Guest</th><th>Method</th><th class="text-end">Amount</th><th>Paid at</th></tr></thead><tbody>
+{% for p in history %}<tr><td>{{ p.payment_id }}</td><td>#{{ p.booking_id }}</td><td>{{ p.full_name }}</td><td>{{ p.method }}</td><td class="text-end">&#8377; {{ '{:,.2f}'.format(p.amount) }}</td><td>{{ p.paid_at.strftime('%d %b %Y %H:%M') }}</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="modal fade" id="payModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" id="payForm"><div class="modal-header"><h5 class="modal-title">Record payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><input type="hidden" name="bill_id"><label class="form-label">Amount (&#8377;)</label><input name="amount" type="number" step="0.01" min="0.01" class="form-control mb-3" required>
+<label class="form-label">Method</label><select name="method" class="form-select"><option>Cash</option><option>Card</option><option>UPI</option></select><div class="form-text">Pay less than the balance for a partial payment.</div></div>
+<div class="modal-footer"><button class="btn btn-gold">Record payment</button></div></form></div></div>
+<div class="modal fade" id="svcModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('payments.add_service') }}"><div class="modal-header"><h5 class="modal-title">Add service</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><label class="form-label">Booking</label><select name="booking_id" class="form-select mb-3" required><option value="">Select active booking</option>{% for a in active %}<option value="{{ a.booking_id }}">#{{ a.booking_id }} - {{ a.customer_name }} (Room {{ a.room_number }})</option>{% endfor %}</select>
+<label class="form-label">Service</label><select name="service_id" class="form-select mb-3" required>{% for s in services %}<option value="{{ s.service_id }}">{{ s.name }} - &#8377;{{ s.price }}</option>{% endfor %}</select>
+<label class="form-label">Quantity</label><input type="number" name="quantity" value="1" min="1" class="form-control" required></div>
+<div class="modal-footer"><button class="btn btn-gold">Add to bill</button></div></form></div></div>
+{% endblock %}
