@@ -7,7 +7,7 @@ Flask + MySQL (relational, source of truth) + MongoDB (flexible guest data).
 3. `pip install -r requirements.txt`
 4. Set your MySQL password in `config.py` (or env var `MYSQL_PASSWORD`).
 5. Load MySQL scripts IN THIS ORDER (Workbench: File > Open SQL Script > run; or CLI):
-   ```
+
    mysql -u root -p < database/mysql_schema.sql
    mysql -u root -p < database/mysql_sample_data.sql
    mysql -u root -p < database/mysql_procedures.sql
